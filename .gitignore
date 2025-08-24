@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcscmblueprint
+*.xcworkspace/xcuserdata
+
+# SwiftPM
+.build/
+
+# Others
+*.swp

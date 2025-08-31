@@ -7,14 +7,26 @@
 
 import SwiftUI
 
-struct NewItemView: View {
+enum ItemViewType {
+    case add
+    case edit(item: ToDoListItem)
+}
+
+struct AddEditItemForm: View {
     
-    @StateObject private var viewModel = NewItemViewViewModel()
-    @Binding var newItemPresented: Bool
+    @StateObject private var viewModel: NewItemViewViewModel
+//    @Binding var isPresented: Bool
+    
+    @Environment(\.dismiss) private var dismiss
+    
+    init(viewModel: NewItemViewViewModel, newItemPresented: Binding<Bool>) {
+//        self._isPresented = newItemPresented
+        self._viewModel = StateObject(wrappedValue: viewModel)
+    }
     
     var body: some View {
         VStack {
-            Text("New Item")
+            Text(viewModel.navigationTitle)
                 .font(.system(size: 32))
                 .bold()
                 .padding(.top, 100)
@@ -33,7 +45,8 @@ struct NewItemView: View {
                          background: .pink) {
                     if viewModel.canSave {
                         viewModel.save()
-                        newItemPresented = false
+//                        isPresented = false
+                        dismiss()
                     } else {
                         viewModel.showAlert = true
                     }
@@ -44,7 +57,7 @@ struct NewItemView: View {
             .alert(isPresented: $viewModel.showAlert) {
                 Alert(
                     title: Text("Error"),
-                    message: Text("Please fill in all fields")
+                    message: Text(viewModel.errorMessage)
                 )
             }
         }
@@ -52,7 +65,7 @@ struct NewItemView: View {
 }
 
 #Preview {
-    NewItemView(newItemPresented: Binding(get: {
+    AddEditItemForm(viewModel: NewItemViewViewModel(formType: .add), newItemPresented: Binding(get: {
         return true
     }, set: { _ in
         

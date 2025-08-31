@@ -42,7 +42,7 @@ class RegisterViewViewModel: ObservableObject {
         db.collection("users")
             .document(id)
             .setData(newUser.asDictionary()) { error in
-                print(error?.localizedDescription)
+                print(error?.localizedDescription as Any)
             }
     }
     

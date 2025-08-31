@@ -15,6 +15,48 @@ class NewItemViewViewModel: ObservableObject {
     @Published var dueDate = Date()
     @Published var showAlert: Bool = false
     
+    var errorMessage: String {
+        if title.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "Item name cannot be empty"
+        }
+        
+        if dueDate < Date().addingTimeInterval(-86400) {
+            return "Due date must be in the future"
+        }
+        
+        return "Fill in all the required fields"
+    }
+    
+    private let itemId: String
+    private let createdDate: TimeInterval
+    
+    let formType: ItemViewType
+    
+    init(formType: ItemViewType) {
+        self.formType = formType
+        
+        switch formType {
+        case .add:
+            self.itemId = UUID().uuidString
+            self.createdDate = Date().timeIntervalSince1970
+            
+        case .edit(let toDoListItem):
+            self.itemId = toDoListItem.id
+            self.title = toDoListItem.title
+            self.dueDate = Date(timeIntervalSince1970: toDoListItem.dueDate)
+            self.createdDate = toDoListItem.createdDate
+        }
+    }
+    
+    var navigationTitle: String {
+        switch formType {
+        case .add:
+            return "Add Item"
+        case .edit:
+            return "Edit Item"
+        }
+    }
+    
     func save() {
         guard canSave else {
             return
@@ -26,12 +68,11 @@ class NewItemViewViewModel: ObservableObject {
         }
         
         // Create model
-        let newId = UUID().uuidString
-        let newItem = ToDoListItem(
-            id: newId,
+        let item = ToDoListItem(
+            id: itemId,
             title: title,
             dueDate: dueDate.timeIntervalSince1970,
-            createdDate: Date().timeIntervalSince1970,
+            createdDate: createdDate,
             isDone: false
         )
         
@@ -41,8 +82,8 @@ class NewItemViewViewModel: ObservableObject {
         db.collection("users")
             .document(uid)
             .collection("todos")
-            .document(newId)
-            .setData(newItem.asDictionary())
+            .document(item.id)
+            .setData(item.asDictionary())
         
     }
     

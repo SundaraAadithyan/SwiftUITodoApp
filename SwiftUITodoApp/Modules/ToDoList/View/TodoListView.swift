@@ -13,6 +13,8 @@ struct TodoListView: View {
     @StateObject private var viewModel: TodoListViewViewModel
     @FirestoreQuery var items: [ToDoListItem]
     
+    @State private var todoItem: String = ""
+    
     private let userId: String
     
     init(userId: String) {
@@ -24,24 +26,36 @@ struct TodoListView: View {
         self._viewModel = StateObject(wrappedValue: TodoListViewViewModel(userId: userId))
     }
     
+    @State private var selectedItem: ToDoListItem?
+    
     var body: some View {
         NavigationStack {
             VStack {
-                List(items) { item in
-                    TodoListItemView(item: item)
-                        .swipeActions {
-                            Button {
-                                // Delete
-                                viewModel.delete(id: item.id)
-                            } label: {
-                                Text("Delete")
+                List {
+                    ForEach(items.sorted(by: { $0.createdDate < $1.createdDate })) { item in
+                        TodoListItemView(item: item)
+                            .swipeActions {
+                                Button {
+                                    // Delete
+                                    viewModel.delete(id: item.id)
+                                } label: {
+                                    Text("Delete")
+                                }
+                                .tint(Color.red)
+                                
+                                Button {
+                                    // Edit
+                                    selectedItem = item
+                                } label: {
+                                    Text("Edit")
+                                }
+                                .tint(Color.orange)
                             }
-                            .tint(Color.red)
-                        }
+                    }
+                    .listStyle(PlainListStyle())
                 }
-                .listStyle(PlainListStyle())
+                
             }
-            .navigationTitle("To Do List")
             .toolbar {
                 Button {
                     // Action
@@ -49,10 +63,12 @@ struct TodoListView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
-
             }
             .sheet(isPresented: $viewModel.showingNewItemView) {
-                NewItemView(newItemPresented: $viewModel.showingNewItemView)
+                AddEditItemForm(viewModel: NewItemViewViewModel(formType: .add), newItemPresented: $viewModel.showingNewItemView)
+            }
+            .sheet(item: $selectedItem) { item in
+                AddEditItemForm(viewModel: NewItemViewViewModel(formType: .edit(item: item)), newItemPresented: $viewModel.showingNewItemView)
             }
         }
     }
